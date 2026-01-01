@@ -223,17 +223,20 @@ class QueueManager
                 $response = $controller->process(new ParameterBag($task->getParameters()));
                 Timer::end('task');
                 $task->setStatus($response);
+                $task->setDateCompleted(new \DateTimeImmutable());
+                $task->setTimeTaken(Timer::getTime('task'));
+                $this->saveTask($task);
+                if ($output !== null) {
+                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Time Taken: ' . Timer::getTime('task') . 'ms');
+                }
             } catch (\Exception $e) {
                 if ($output) {
-                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Error: ' . $e->getMessage());
+                    $output->writeln('<error>[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Error: ' . $e->getMessage() . '</error>');
                 }
                 $task->setError($e->getMessage());
-            }
-            $task->setDateCompleted(new \DateTimeImmutable());
-            $task->setTimeTaken(Timer::getTime('task'));
-            $this->saveTask($task);
-            if ($output !== null) {
-                $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Time Taken: ' . Timer::getTime('task') . 'ms');
+                $task->setDateCompleted(new \DateTimeImmutable());
+                $task->setTimeTaken(Timer::getTime('task'));
+                $this->saveTask($task);
             }
             $this->currentTask = null;
         });

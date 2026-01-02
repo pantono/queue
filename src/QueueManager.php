@@ -172,19 +172,12 @@ class QueueManager
         $listener->listen(function (Message $message, Consumer $consumer) use ($output, $listener) {
             $data = json_decode($message->getBody());
             $taskId = $data->task_id;
-            $attempt = (int)$data->attempt;
             $task = $this->getTaskById($taskId);
             if (!$task) {
                 if ($output !== null) {
-                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . 'Cannot find task ' . $message->getBody() . ' re-sending...');
+                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . 'Cannot find task ' . $message->getBody() . ' ignoring');
                 }
-                $consumer->acknowledge($message);
-                if ($attempt > 2000) {
-                    return;
-                }
-                usleep(5000);
-                $listener->send(['task_id' => $taskId, 'attempt' => $attempt + 1]);
-
+                usleep(2000);
                 return;
             }
             $this->currentTask = $task;
@@ -202,8 +195,8 @@ class QueueManager
             if ($output) {
                 $output->writeLn('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Task: ' . $task->getQueueSubscription()->getTaskName());
             }
+            $acked = false;
             try {
-                $consumer->acknowledge($message);
                 $task->setDatePickedUp(new \DateTimeImmutable());
                 $this->saveTask($task);
                 Timer::start('task');
@@ -222,6 +215,8 @@ class QueueManager
                 }
                 $response = $controller->process(new ParameterBag($task->getParameters()));
                 Timer::end('task');
+                $consumer->acknowledge($message);
+                $acked = true;
                 $task->setStatus($response);
                 $task->setDateCompleted(new \DateTimeImmutable());
                 $task->setTimeTaken(Timer::getTime('task'));
@@ -230,6 +225,9 @@ class QueueManager
                     $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Time Taken: ' . Timer::getTime('task') . 'ms');
                 }
             } catch (\Exception $e) {
+                if (!$acked) {
+                    $consumer->acknowledge($message);
+                }
                 if ($output) {
                     $output->writeln('<error>[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Error: ' . $e->getMessage() . '</error>');
                 }

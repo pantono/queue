@@ -109,6 +109,7 @@ class QueueManager
             $rQueue->send(['task_id' => $task->getId(), 'attempt' => 1]);
         } catch (\Exception $e) {
             $task->setError($e->getMessage());
+            $task->setErrorTrace($e->getTraceAsString());
             $this->saveTask($task);
         }
         return $task;
@@ -232,6 +233,7 @@ class QueueManager
                     $output->writeln('<error>[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Error: ' . $e->getMessage() . '</error>');
                 }
                 $task->setError($e->getMessage());
+                $task->setErrorTrace($e->getTraceAsString());
                 $task->setDateCompleted(new \DateTimeImmutable());
                 $task->setTimeTaken(Timer::getTime('task'));
                 $this->saveTask($task);

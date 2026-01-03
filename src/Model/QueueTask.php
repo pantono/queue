@@ -26,6 +26,7 @@ class QueueTask
     private array $status = [];
     private ?float $timeTaken = null;
     private ?string $error = null;
+    private ?string $errorTrace = null;
     private int $priority;
     private ?int $ttl = null;
 
@@ -127,6 +128,16 @@ class QueueTask
     public function setError(?string $error): void
     {
         $this->error = $error;
+    }
+
+    public function getErrorTrace(): ?string
+    {
+        return $this->errorTrace;
+    }
+
+    public function setErrorTrace(?string $errorTrace): void
+    {
+        $this->errorTrace = $errorTrace;
     }
 
     public function getPriority(): int

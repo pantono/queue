@@ -34,6 +34,7 @@ final class Queues extends AbstractMigration
             ->addColumn('status', 'json')
             ->addColumn('time_taken', 'decimal', ['precision' => 10, 'scale' => 2])
             ->addColumn('error', 'text', ['null' => true])
+            ->addColumn('error_trace', 'text', ['null' => true])
             ->addColumn('priority', 'integer', ['default' => 3])
             ->addColumn('ttl', 'integer', ['null' => true])
             ->addForeignKey('subscription_id', 'queue_subscription', 'id')

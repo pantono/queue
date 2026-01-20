@@ -2,7 +2,7 @@
 
 namespace Pantono\Queue\Repository;
 
-use Pantono\Database\Repository\MysqlRepository;
+use Pantono\Database\Repository\DefaultRepository;
 use Pantono\Queue\Model\QueueTask;
 use Pantono\Queue\Model\Queue;
 use Pantono\Queue\Model\QueueSubscription;
@@ -10,7 +10,7 @@ use DateTimeInterface;
 use DateTime;
 use Pantono\Queue\Filter\QueueTaskFilter;
 
-class QueueRepository extends MysqlRepository
+class QueueRepository extends DefaultRepository
 {
     /**
      * @return array<mixed>|null

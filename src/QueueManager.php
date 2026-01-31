@@ -21,6 +21,7 @@ use Pantono\Utilities\ApplicationHelper;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Pantono\Queue\Event\PreQueueTaskProcessEvent;
 use Pantono\Queue\Filter\QueueTaskFilter;
+use Pantono\Utilities\EphemeralCacheHelper;
 
 class QueueManager
 {
@@ -171,6 +172,7 @@ class QueueManager
     {
         $listener = $this->factory->generateQueue($queue);
         $listener->listen(function (Message $message, Consumer $consumer) use ($output, $listener) {
+            EphemeralCacheHelper::clearAllCache();
             $data = json_decode($message->getBody());
             $taskId = $data->task_id;
             $task = $this->getTaskById($taskId);

@@ -3,7 +3,7 @@
   "description": "Queue Module for Pantono",
   "type": "library",
   "require": {
-    "php": ">=8.3",
+    "php": ">=8.4",
     "symfony/console": "^8.0",
     "pantono/database": "^1.0",
     "pantono/contracts": "^1.0",
@@ -16,8 +16,8 @@
     "enqueue/enqueue": "^0.10.20"
   },
   "require-dev": {
-    "phpunit/phpunit": "10.3.4",
-    "phpstan/phpstan": "1.10.35"
+    "phpunit/phpunit": "^12",
+    "phpstan/phpstan": "^1.10"
   },
   "license": "proprietary",
   "autoload": {

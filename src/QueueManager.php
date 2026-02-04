@@ -171,7 +171,7 @@ class QueueManager
     public function listen(Queue $queue, ?OutputInterface $output = null): bool
     {
         $listener = $this->factory->generateQueue($queue);
-        $listener->listen(function (Message $message, Consumer $consumer) use ($output, $listener) {
+        $listener->listen(function (Message $message, Consumer $consumer) use ($output) {
             EphemeralCacheHelper::clearAllCache();
             $data = json_decode($message->getBody());
             $taskId = $data->task_id;

@@ -40,9 +40,10 @@ class QueueRepository extends DefaultRepository
 
     public function getTasksInQueue(Queue $queue): array
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
-            ->joinInner($this->appendTablePrefix('queue_subscription'), $this->appendTablePrefix('queue_task') . '.subscription_id=' . $this->appendTablePrefix('queue_subscription') . '.id', [])
-            ->where($this->appendTablePrefix('queue_task') . '.queue_id=?', $queue->getId());
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
+            ->innerJoin('t', $this->appendTablePrefix('queue_subscription'), 's', 't.subscription_id=s.id')
+            ->where('t.queue_id=:queue_id')
+            ->setParameter('queue_id', $queue->getId());
 
         return $this->getDb()->fetchAll($select);
     }
@@ -94,17 +95,22 @@ class QueueRepository extends DefaultRepository
 
     public function getTaskCount(Queue $queue, DateTime $start, DateTime $end): int
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
-            ->where('queue=?', $queue->getId())
-            ->where('date_created >= ?', $start->format('Y-m-d H:i:s'))
-            ->where('date_created <= ?', $end->format('Y-m-d H:i:s'));
+        $select = $this->getDb()->select('t')->from($this->appendTablePrefix('queue_task'), 't')
+            ->where('queue=:queue_id')
+            ->where('date_created >= :start')
+            ->where('date_created <= :end')
+            ->setParameter('queue_id', $queue->getId())
+            ->setParameter('start', $start->format('Y-m-d H:i:s'))
+            ->setParameter('end', $end->format('Y-m-d H:i:s'));
 
         return $this->getCount($select);
     }
 
     public function getOutstandingTaskCount(Queue $queue): int
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))->where('queue=?', $queue->getId())
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
+            ->where('t.queue=:queue_id')
+            ->setParameter('queue_id', $queue->getId())
             ->where('date_picked_up IS NULL');
 
         return $this->getCount($select);
@@ -112,10 +118,12 @@ class QueueRepository extends DefaultRepository
 
     public function getLateTasksInQueue(Queue $queue): int
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
-            ->where('queue=?', $queue->getId())
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
+            ->where('t.queue=:queue_id')
             ->where('date_picked_up IS NULL')
-            ->where('date_created <= ?', (new \DateTimeImmutable('-30 minute'))->format('Y-m-d H:i:s'));
+            ->where('date_created <= :date')
+            ->setParameter('date', (new \DateTimeImmutable('-30 minute'))->format('Y-m-d H:i:s'))
+            ->setParameter('queue_id', $queue->getId());
 
         return $this->getCount($select);
     }
@@ -135,18 +143,20 @@ class QueueRepository extends DefaultRepository
 
     public function getLateTasks(): array
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
-            ->where('date_created <= ?', (new \DateTimeImmutable('-30 minute'))->format('Y-m-d H:i:s'))
-            ->where('date_picked_up IS NULL');
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
+            ->where('date_picked_up IS NULL')
+            ->where('date_created <= :date')
+            ->setParameter('date', (new \DateTimeImmutable('-30 minute'))->format('Y-m-d H:i:s'));
 
         return $this->getDb()->fetchAll($select);
     }
 
     public function getErrors(DateTimeInterface $fromDate): array
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
             ->where('error IS NOT NULL')
-            ->where('date_created >= ?', $fromDate->format('Y-m-d H:i:s'));
+            ->where('date_created >= :date')
+            ->setParameter('date', $fromDate->format('Y-m-d H:i:s'));
 
         return $this->getDb()->fetchAll($select);
     }
@@ -158,48 +168,54 @@ class QueueRepository extends DefaultRepository
 
     public function getQueueTasksByFilter(QueueTaskFilter $filter): array
     {
-        $select = $this->getDb()->select()->from($this->appendTablePrefix('queue_task'))
-            ->joinInner($this->appendTablePrefix('queue_subscription'), $this->appendTablePrefix('queue_task') . '.subscription_id=' . $this->appendTablePrefix('queue_subscription') . '.id', []);
+        $select = $this->getDb()->select('t.*')->from($this->appendTablePrefix('queue_task'), 't')
+            ->innerJoin('s', $this->appendTablePrefix('queue_subscription'), 's', 't.subscription_id=s.id');
 
         if ($filter->getCompleted() === true) {
-            $select->where('date_completed IS NOT NULL');
+            $select->where('t.date_completed IS NOT NULL');
         }
         if ($filter->getCompleted() === false) {
-            $select->where('date_completed IS NULL');
+            $select->where('t.date_completed IS NULL');
         }
         if ($filter->getPickedUp() === true) {
-            $select->where('date_picked_up IS NOT NULL');
+            $select->where('t.date_picked_up IS NOT NULL');
         }
         if ($filter->getPickedUp() === false) {
-            $select->where('date_picked_up IS NULL');
+            $select->where('t.date_picked_up IS NULL');
         }
         if ($filter->getDatePickedUpStart() !== null) {
-            $select->where('date_picked_up >= ?', $filter->getDatePickedUpStart()->format('Y-m-d H:i:s'));
+            $select->where('t.date_picked_up >= :date_picked_up_start')
+                ->setParameter('date_picked_up_start', $filter->getDatePickedUpStart()->format('Y-m-d H:i:s'));
         }
         if ($filter->getDatePickedUpEnd() !== null) {
-            $select->where('date_picked_up <= ?', $filter->getDatePickedUpEnd()->format('Y-m-d H:i:s'));
+            $select->where('t.date_picked_up <= :date_picked_up_end')
+                ->setParameter('date_picked_up_end', $filter->getDatePickedUpEnd()->format('Y-m-d H:i:s'));
         }
         if ($filter->getDateCompletedStart() !== null) {
-            $select->where('date_completed >= ?', $filter->getDateCompletedStart()->format('Y-m-d H:i:s'));
+            $select->where('t.date_completed >= :date_completed_start')
+                ->setParameter('date_completed_start', $filter->getDateCompletedStart()->format('Y-m-d H:i:s'));
         }
         if ($filter->getDateCompletedEnd() !== null) {
-            $select->where('date_completed <= ?', $filter->getDateCompletedEnd()->format('Y-m-d H:i:s'));
+            $select->where('t.date_completed <= :date_completed_end')
+                ->setParameter('date_completed_end', $filter->getDateCompletedEnd()->format('Y-m-d H:i:s'));
         }
         if ($filter->getDateCreatedStart() !== null) {
-            $select->where('date_created >= ?', $filter->getDateCreatedStart()->format('Y-m-d H:i:s'));
+            $select->where('t.date_created >= :date_created_start')
+                ->setParameter('date_created_start', $filter->getDateCreatedStart()->format('Y-m-d H:i:s'));
         }
         if ($filter->getDateCreatedEnd() !== null) {
-            $select->where('date_created <= ?', $filter->getDateCreatedEnd()->format('Y-m-d H:i:s'));
+            $select->where('t.date_created <= :date_created_end')
+                ->setParameter('date_created_end', $filter->getDateCreatedEnd()->format('Y-m-d H:i:s'));
         }
         if ($filter->getSubscription() !== null) {
-            $select->where('queue_task.subscription_id=?', $filter->getSubscription()->getId());
+            $select->where('t.subscription_id=:subscription')
+                ->setParameter('subscription', $filter->getSubscription()->getId());
         }
         if ($filter->getTaskName() !== null) {
-            $select->where('queue_subscription.task_name=?', $filter->getTaskName());
+            $select->where('s.task_name=:task_name')
+                ->setParameter('task_name', $filter->getTaskName());
         }
-        $filter->setTotalResults($this->getCount($select));
-
-        $select->limitPage($filter->getPage(), $filter->getPerPage());
+        $this->applyCountAndLimit($select, $filter);
         return $this->getDb()->fetchAll($select);
     }
 

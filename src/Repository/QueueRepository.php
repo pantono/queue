@@ -9,6 +9,7 @@ use Pantono\Queue\Model\QueueSubscription;
 use DateTimeInterface;
 use DateTime;
 use Pantono\Queue\Filter\QueueTaskFilter;
+use Doctrine\DBAL\ArrayParameterType;
 
 class QueueRepository extends DefaultRepository
 {
@@ -74,7 +75,13 @@ class QueueRepository extends DefaultRepository
     public function markSubscriptionsDeletedNotIn(Queue $queue, array $subs): int
     {
         if (count($subs)) {
-            return $this->getDb()->update($this->appendTablePrefix('queue_subscription'), ['deleted' => 1], ['queue_id=?' => $queue->getId(), 'id NOT IN (?)' => $subs]);
+            $this->getDb()->createQueryBuilder()->update($this->appendTablePrefix('queue_subscription'))
+                ->set('deleted', '1')
+                ->where('queue_id=:queue_id')
+                ->where('id NOT IN (:subs)')
+                ->setParameter('queue_id', $queue->getId())
+                ->setParameter('subs', $subs, ArrayParameterType::INTEGER)
+                ->executeQuery();
         }
 
         return 0;

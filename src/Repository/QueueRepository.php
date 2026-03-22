@@ -10,6 +10,7 @@ use DateTimeInterface;
 use DateTime;
 use Pantono\Queue\Filter\QueueTaskFilter;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 
 class QueueRepository extends DefaultRepository
 {
@@ -76,7 +77,8 @@ class QueueRepository extends DefaultRepository
     {
         if (count($subs)) {
             $this->getDb()->createQueryBuilder()->update($this->appendTablePrefix('queue_subscription'))
-                ->set('deleted', '1')
+                ->set('deleted', ':deleted')
+                ->setParameter('deleted', true, ParameterType::BOOLEAN)
                 ->where('queue_id=:queue_id')
                 ->where('id NOT IN (:subs)')
                 ->setParameter('queue_id', $queue->getId())

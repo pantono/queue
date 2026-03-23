@@ -225,7 +225,7 @@ class QueueManager
                 $task->setTimeTaken(Timer::getTime('task'));
                 $this->saveTask($task);
                 if ($output !== null) {
-                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Time Taken: ' . Timer::getTime('task') . 'ms');
+                    $output->writeln('[' . date('d/m/Y H:i:s') . '] Task ID: ' . $taskId . ' Time Taken: ' . Timer::getTime('task') . 's');
                 }
             } catch (\Exception $e) {
                 if (!$acked) {

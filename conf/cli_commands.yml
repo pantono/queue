@@ -6,3 +6,5 @@ resend_late_tasks:
   class: Pantono\Queue\Command\ResendLateTasks
 update_queue_subscriptions:
   class: Pantono\Queue\Command\UpdateQueueSubscriptions
+prune_queue_tasks:
+  class: Pantono\Queue\Command\PruneQueueTasks

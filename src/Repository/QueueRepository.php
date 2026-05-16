@@ -139,15 +139,11 @@ class QueueRepository extends DefaultRepository
 
     public function pruneQueueTasks(DateTimeInterface $beforeDate): void
     {
-        $this->getDb()->delete(
-            $this->appendTablePrefix('queue_task'),
-            [
-                'date_picked_up <= ? ' => $beforeDate->format('Y-m-d H:i:s'),
-                'date_picked_up IS NOT NULL'
-            ]
-        );
-
-        $this->getDb()->query('DELETE from ' . $this->appendTablePrefix('queue_task') . ' where date_picked_up IS NULL and date_created <= DATE_SUB(NOW(), INTERVAL 1 WEEK)');
+        $this->getDb()->createQueryBuilder()->delete($this->appendTablePrefix('queue_task'))
+            ->andWhere('date_picked_up <= :date')
+            ->setParameter('date', $beforeDate->format('Y-m-d H:i:s'))
+            ->andWhere('date_picked_up IS NOT NULL')
+            ->executeQuery();
     }
 
     public function getLateTasks(): array

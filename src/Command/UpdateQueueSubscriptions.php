@@ -37,6 +37,6 @@ class UpdateQueueSubscriptions extends Command
         }
         $count = $this->queueManager->updateQueueSubscriptions($queue);
         $output->writeln('Updated ' . $count . ' subscriptions');
-        return 1;
+        return Command::SUCCESS;
     }
 }

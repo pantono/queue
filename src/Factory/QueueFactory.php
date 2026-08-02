@@ -6,6 +6,7 @@ use Interop\Queue\ConnectionFactory;
 use Pantono\Queue\Model\Queue;
 use Pantono\Queue\Queue\QueueInstance;
 use Pantono\Utilities\ApplicationHelper;
+use Interop\Amqp\AmqpQueue;
 
 class QueueFactory
 {
@@ -29,6 +30,7 @@ class QueueFactory
             $topic = $context->createTopic($name);
 
             $queue = $context->createQueue($name);
+            $queue->setFlags(AmqpQueue::FLAG_DURABLE);
 
             $this->queues[$name] = new QueueInstance($context, $topic, $queue);
         }

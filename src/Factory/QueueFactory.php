@@ -30,7 +30,9 @@ class QueueFactory
             $topic = $context->createTopic($name);
 
             $queue = $context->createQueue($name);
-            $queue->setFlags(AmqpQueue::FLAG_DURABLE);
+            if (method_exists($queue, 'setFlags')) {
+                $queue->setFlags(AmqpQueue::FLAG_DURABLE);
+            }
 
             $this->queues[$name] = new QueueInstance($context, $topic, $queue);
         }
